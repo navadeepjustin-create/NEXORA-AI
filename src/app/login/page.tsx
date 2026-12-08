@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { AuthForm } from "@/components/auth/AuthForm";
+import { EnvBanner } from "@/components/common/EnvBanner";
+import { validateClientEnv } from "@/lib/env";
+import { isGoogleAuthConfigured } from "@/lib/supabase/auth-config";
+
+export const metadata: Metadata = {
+  title: "Sign In",
+};
+
+async function LoginContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; error?: string }>;
+}) {
+  const params = await searchParams;
+  const envReady = validateClientEnv().ok;
+  const googleEnabled = await isGoogleAuthConfigured();
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+      <EnvBanner />
+      <AuthForm
+        mode="login"
+        googleEnabled={googleEnabled}
+        envReady={envReady}
+        nextPath={params.next}
+        initialError={params.error}
+      />
+    </div>
+  );
+}
+
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; error?: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-md px-4 py-12">
+          <div className="h-96 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />
+        </div>
+      }
+    >
+      <LoginContent searchParams={searchParams} />
+    </Suspense>
+  );
+}

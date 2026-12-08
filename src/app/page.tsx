@@ -1,69 +1,180 @@
-import Image from "next/image";
+import {
+  ArrowRight,
+  BarChart3,
+  CheckCircle2,
+  Mic,
+  ShieldCheck,
+  Sparkles,
+  Timer,
+} from "lucide-react";
+import Link from "next/link";
+import { Suspense } from "react";
+import { EnvBanner } from "@/components/common/EnvBanner";
+import { ROLE_OPTIONS } from "@/lib/interview/constants";
 
-export default function Home() {
+const HIGHLIGHTS = [
+  {
+    icon: Sparkles,
+    title: "Role-Calibrated Questions",
+    description:
+      "One focused prompt at a time tailored to Frontend, Backend, Full-stack, Data, or DevOps at Easy, Medium, or Hard difficulty.",
+  },
+  {
+    icon: Mic,
+    title: "Type or Speak Naturally",
+    description:
+      "Dictate answers hands-free via Web Speech API where supported, or type comfortably on any browser with zero friction.",
+  },
+  {
+    icon: Timer,
+    title: "Real Interview Pacing",
+    description:
+      "Built-in 3-minute countdown per question (skippable anytime) and automatic session resume if you step away mid-round.",
+  },
+  {
+    icon: BarChart3,
+    title: "Structured AI Coaching",
+    description:
+      "Every answer receives a 1–10 rubric score, concrete strengths, actionable improvements, and an ideal model answer—tracked over time.",
+  },
+];
+
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="coach-subtle-grid">
+      <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
+        <Suspense fallback={null}>
+          <EnvBanner />
+        </Suspense>
+
+        <section className="grid items-center gap-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-muted)]">
+              <ShieldCheck
+                className="h-3.5 w-3.5 text-[var(--accent)]"
+                aria-hidden="true"
+              />
+              <span>Private AI coaching powered by Google Gemini &amp; Supabase</span>
+            </div>
+
+            <h1 className="font-display text-4xl font-extrabold tracking-tight text-[var(--text)] sm:text-5xl lg:text-6xl">
+              Master technical interviews{" "}
+              <span className="text-[var(--accent)]">one question</span> at a
+              time.
+            </h1>
+
+            <p className="max-w-2xl text-base leading-relaxed text-[var(--text-muted)] sm:text-lg">
+              Pick your engineering track and difficulty, answer realistic
+              interview prompts by voice or keyboard, and get instant rubric
+              scoring with concrete strengths, gaps, and model answers.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/setup"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-[var(--accent-strong)]"
+              >
+                Start a Practice Session
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--surface-hover)]"
+              >
+                View Progress Dashboard
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-2">
+              {ROLE_OPTIONS.map((role) => (
+                <span
+                  key={role.value}
+                  className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)]"
+                >
+                  {role.label}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="coach-card space-y-5 p-6 shadow-2xl shadow-black/25">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+                    Sample Coaching Report
+                  </p>
+                  <p className="mt-0.5 text-sm font-semibold">
+                    Backend · Medium · Q2 of 5
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[var(--success-soft)] px-3 py-1.5 font-mono text-lg font-bold text-[var(--success)]">
+                  8 / 10
+                </div>
+              </div>
+
+              <div className="space-y-3 text-sm">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5">
+                  <p className="text-xs font-medium text-[var(--text-muted)]">
+                    Prompt
+                  </p>
+                  <p className="mt-1 font-medium text-[var(--text)]">
+                    How would you prevent stampeding herd cache misses during a
+                    popular key expiration?
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--success)]">
+                    Strengths
+                  </p>
+                  <ul className="space-y-1 text-xs text-[var(--text-muted)]">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--success)]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Clearly explained singleflight request coalescing and
+                        jittered TTLs.
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--warning)]">
+                    Next Step to Level Up
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Mention stale-while-revalidate serving and distributed lock
+                    lease timeouts to guard against slow origin fallbacks.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {HIGHLIGHTS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.title} className="coach-card space-y-3 p-5">
+                <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h2 className="font-display text-base font-bold text-[var(--text)]">
+                  {item.title}
+                </h2>
+                <p className="text-sm leading-relaxed text-[var(--text-muted)]">
+                  {item.description}
+                </p>
+              </div>
+            );
+          })}
+        </section>
+      </div>
     </div>
   );
 }
