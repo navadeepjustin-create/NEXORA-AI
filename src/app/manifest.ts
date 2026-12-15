@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "AI Interview Coach",
-    short_name: "Interview Coach",
+    name: "NEXORA AI",
+    short_name: "NEXORA AI",
     description:
-      "Practice technical interviews one question at a time with voice or text answers and structured AI scoring.",
+      "Your Intelligence. Your Advantage. All-in-one AI coaching platform across 10 specialized disciplines.",
     start_url: "/",
     display: "standalone",
-    background_color: "#090d16",
-    theme_color: "#6366f1",
+    background_color: "#09090b",
+    theme_color: "#f59e0b",
     icons: [
       {
         src: "/icons/icon-192.png",

@@ -1,8 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { EnvValidationError, getServerEnv } from "@/lib/env";
-import { scoreInterviewAnswer } from "@/lib/gemini/client";
+import {
+  GeminiServiceError,
+  scoreInterviewAnswer,
+} from "@/lib/gemini/client";
+import { readBoundedJsonBody } from "@/lib/http/request";
 import { scoreAnswerRequestSchema } from "@/lib/interview/schemas";
+import { consumeEndpointQuota } from "@/lib/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,17 +37,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON request body." },
-      { status: 400 }
-    );
+  const bodyResult = await readBoundedJsonBody(request, 32768);
+  if (!bodyResult.ok) {
+    return bodyResult.response;
   }
 
-  const parsed = scoreAnswerRequestSchema.safeParse(body);
+  const parsed = scoreAnswerRequestSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -77,6 +79,27 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  try {
+    const quota = await consumeEndpointQuota(
+      supabase,
+      user.id,
+      "interview_score"
+    );
+    if (!quota.allowed) {
+      return NextResponse.json({ error: quota.message }, { status: 429 });
+    }
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Could not verify scoring quota.",
+      },
+      { status: 500 }
+    );
+  }
+
   let feedback;
   try {
     feedback = await scoreInterviewAnswer({
@@ -85,7 +108,13 @@ export async function POST(request: NextRequest) {
       question,
       answer,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof GeminiServiceError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
     return NextResponse.json(
       {
         error:

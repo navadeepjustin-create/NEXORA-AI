@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateServerEnv } from "@/lib/env";
+import { validateClientEnv, validateServerEnv } from "@/lib/env";
 import {
   answerFeedbackSchema,
   clampScore,
@@ -122,8 +122,61 @@ describe("Environment Zod validation", () => {
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
       GEMINI_API_KEY: "gemini-key",
       GEMINI_MODEL: "gemini-4-hydrogen",
-      NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3001",
     });
     expect(result.ok).toBe(true);
+  });
+
+  it("rejects placeholder credentials and deprecated Gemini models", () => {
+    const result = validateServerEnv({
+      NEXT_PUBLIC_SUPABASE_URL: "https://your-project-ref.supabase.co",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "your-supabase-anon-key",
+      GEMINI_API_KEY: "your-gemini-api-key",
+      GEMINI_MODEL: "gemini-1.5-flash",
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3001",
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.missing).toEqual(
+        expect.arrayContaining([
+          "NEXT_PUBLIC_SUPABASE_URL",
+          "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+          "GEMINI_API_KEY",
+          "GEMINI_MODEL",
+        ])
+      );
+    }
+  });
+
+  it("keeps server-only secrets out of validated client env", () => {
+    const client = validateClientEnv({
+      NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3001",
+      GEMINI_API_KEY: "should-not-leak",
+      GEMINI_MODEL: "gemini-4-hydrogen",
+    });
+
+    expect(client.ok).toBe(true);
+    if (client.ok) {
+      expect(Object.keys(client.data)).not.toContain("GEMINI_API_KEY");
+      expect(Object.keys(client.data)).not.toContain("GEMINI_MODEL");
+    }
+  });
+
+  it("accepts NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY as fallback for NEXT_PUBLIC_SUPABASE_ANON_KEY", () => {
+    const client = validateClientEnv({
+      NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_example",
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3001",
+    });
+
+    expect(client.ok).toBe(true);
+    if (client.ok) {
+      expect(client.data.NEXT_PUBLIC_SUPABASE_ANON_KEY).toBe(
+        "sb_publishable_example"
+      );
+    }
   });
 });

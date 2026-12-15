@@ -1,13 +1,16 @@
 "use client";
 
-import { Eye, EyeOff, Loader2, Mail } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Loader2, Mail } from "lucide-react";
+import { BrandMark } from "@/components/ui/BrandMark";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface AuthFormProps {
-  mode: "login" | "signup";
+  mode: "login" | "signup" | "forgot-password";
   googleEnabled: boolean;
   envReady: boolean;
   nextPath?: string;
@@ -51,6 +54,21 @@ export function AuthForm({
     try {
       const supabase = createSupabaseBrowserClient();
 
+      if (mode === "forgot-password") {
+        const { error: resetError } =
+          await supabase.auth.resetPasswordForEmail(email.trim(), {
+            redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/settings")}`,
+          });
+        if (resetError) {
+          setError(resetError.message);
+          return;
+        }
+        setNotice(
+          "If an account exists for that email, we sent a password reset link. Open it to continue to Settings and update your password."
+        );
+        return;
+      }
+
       if (mode === "login") {
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -65,12 +83,11 @@ export function AuthForm({
         return;
       }
 
-      const origin = window.location.origin;
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent("/setup")}`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/dashboard")}`,
         },
       });
 
@@ -80,13 +97,13 @@ export function AuthForm({
       }
 
       if (data.session) {
-        router.push("/setup");
+        router.push("/dashboard");
         router.refresh();
         return;
       }
 
       setNotice(
-        "Check your email inbox for a confirmation link to activate your account, then sign in."
+        "Check your email inbox for a confirmation link to activate your NEXORA AI account, then sign in."
       );
     } catch (err) {
       setError(
@@ -122,25 +139,40 @@ export function AuthForm({
       }
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to start Google sign-in."
+        err instanceof Error ? err.message : "Unable to start Google sign-in."
       );
       setGoogleLoading(false);
     }
   }
 
+  const title =
+    mode === "login"
+      ? "Sign in to NEXORA AI"
+      : mode === "signup"
+      ? "Create your NEXORA account"
+      : "Reset your password";
+
+  const subtitle =
+    mode === "login"
+      ? "Continue your coaching sessions and track performance."
+      : mode === "signup"
+      ? "Unlock all 10 AI coaches and personalized progress analytics."
+      : "Enter your account email and we will send you a secure reset link.";
+
   return (
-    <div className="coach-card mx-auto w-full max-w-md space-y-6 p-6 sm:p-8">
-      <div className="space-y-1.5 text-center">
-        <h1 className="font-display text-2xl font-bold tracking-tight">
-          {mode === "login" ? "Welcome back" : "Create your coach account"}
+    <div className="nexora-card mx-auto w-full max-w-md space-y-6 p-6 sm:p-8">
+      <div className="space-y-2 text-center">
+        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--text)]">
+          {mode === "forgot-password" ? (
+            <KeyRound className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <BrandMark className="h-5 w-5" />
+          )}
+        </div>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--text)]">
+          {title}
         </h1>
-        <p className="text-sm text-[var(--text-muted)]">
-          {mode === "login"
-            ? "Sign in to resume interviews and track your score trajectory."
-            : "Start practicing tailored engineering interviews in under a minute."}
-        </p>
+        <p className="text-sm text-[var(--text-muted)]">{subtitle}</p>
       </div>
 
       {error && (
@@ -161,13 +193,13 @@ export function AuthForm({
         </div>
       )}
 
-      {googleEnabled && (
+      {googleEnabled && mode !== "forgot-password" && (
         <>
           <button
             type="button"
             onClick={handleGoogleLogin}
             disabled={googleLoading || loading || !envReady}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--text)] transition hover:border-[var(--border-hover)] hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {googleLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -196,7 +228,7 @@ export function AuthForm({
 
           <div className="relative flex items-center py-1">
             <div className="flex-grow border-t border-[var(--border)]" />
-            <span className="mx-3 text-xs uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="mx-3 text-[11px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
               or with email
             </span>
             <div className="flex-grow border-t border-[var(--border)]" />
@@ -208,16 +240,16 @@ export function AuthForm({
         <div className="space-y-1.5">
           <label
             htmlFor="auth-email"
-            className="block text-sm font-medium text-[var(--text)]"
+            className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]"
           >
             Email address
           </label>
           <div className="relative">
             <Mail
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
               aria-hidden="true"
             />
-            <input
+            <Input
               id="auth-email"
               type="email"
               required
@@ -225,57 +257,73 @@ export function AuthForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] py-2.5 pl-10 pr-3.5 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
+              className="pl-10"
             />
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="auth-password"
-            className="block text-sm font-medium text-[var(--text)]"
-          >
-            Password
-          </label>
-          <div className="relative">
-            <input
-              id="auth-password"
-              type={showPassword ? "text" : "password"}
-              required
-              minLength={6}
-              autoComplete={
-                mode === "login" ? "current-password" : "new-password"
-              }
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] py-2.5 pl-3.5 pr-10 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
+        {mode !== "forgot-password" && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="auth-password"
+                className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+              >
+                Password
+              </label>
+              {mode === "login" && (
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-medium text-[var(--accent)] hover:underline"
+                >
+                  Forgot password?
+                </Link>
               )}
-            </button>
+            </div>
+            <div className="relative">
+              <Input
+                id="auth-password"
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={6}
+                autoComplete={
+                  mode === "login" ? "current-password" : "new-password"
+                }
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 6 characters"
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
-        <button
+        <Button
           type="submit"
-          disabled={loading || googleLoading || !envReady}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+          variant="primary"
+          size="lg"
+          loading={loading}
+          disabled={googleLoading || !envReady}
+          className="w-full"
         >
-          {loading && (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          )}
-          <span>{mode === "login" ? "Sign in" : "Create account"}</span>
-        </button>
+          {mode === "login"
+            ? "Sign in"
+            : mode === "signup"
+            ? "Create account"
+            : "Send reset link"}
+        </Button>
       </form>
 
       <p className="text-center text-sm text-[var(--text-muted)]">
@@ -284,19 +332,29 @@ export function AuthForm({
             Need an account?{" "}
             <Link
               href="/signup"
-              className="font-semibold text-[var(--accent)] hover:underline"
+              className="font-medium text-[var(--accent)] hover:underline"
             >
               Sign up
             </Link>
           </>
-        ) : (
+        ) : mode === "signup" ? (
           <>
             Already have an account?{" "}
             <Link
               href="/login"
-              className="font-semibold text-[var(--accent)] hover:underline"
+              className="font-medium text-[var(--accent)] hover:underline"
             >
               Sign in
+            </Link>
+          </>
+        ) : (
+          <>
+            Remembered your password?{" "}
+            <Link
+              href="/login"
+              className="font-medium text-[var(--accent)] hover:underline"
+            >
+              Back to sign in
             </Link>
           </>
         )}

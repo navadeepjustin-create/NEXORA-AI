@@ -98,4 +98,31 @@ describe("AI response parser", () => {
     expect(questions).toHaveLength(3);
     expect(questions[0]).toBe("Explain event delegation in the DOM.");
   });
+
+  it("strips accidental numbered prefixes and rejects duplicate questions", () => {
+    const numbered = JSON.stringify({
+      questions: [
+        "1. Explain React Server Components.",
+        "2) How does streaming SSR work?",
+        "• Compare optimistic UI and pessimistic UI.",
+      ],
+    });
+    const parsed = parseGeneratedQuestions(numbered, 3);
+    expect(parsed).toEqual([
+      "Explain React Server Components.",
+      "How does streaming SSR work?",
+      "Compare optimistic UI and pessimistic UI.",
+    ]);
+
+    const duplicates = JSON.stringify({
+      questions: [
+        "Explain ACID transactions.",
+        "Explain ACID transactions.",
+        "What is WAL?",
+      ],
+    });
+    expect(() => parseGeneratedQuestions(duplicates, 3)).toThrow(
+      AiResponseParseError
+    );
+  });
 });

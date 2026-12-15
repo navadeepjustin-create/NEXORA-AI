@@ -1,9 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { EnvValidationError, getServerEnv } from "@/lib/env";
-import { generateInterviewQuestions } from "@/lib/gemini/client";
+import {
+  GeminiServiceError,
+  generateInterviewQuestions,
+} from "@/lib/gemini/client";
+import { readBoundedJsonBody } from "@/lib/http/request";
 import { checkUserDailySessionLimit } from "@/lib/interview/rate-limit";
 import { startInterviewSchema } from "@/lib/interview/schemas";
+import { consumeEndpointQuota } from "@/lib/rate-limit";
+import { ensureProfileAndPreferences } from "@/lib/supabase/auth-callback";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,17 +39,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON request body." },
-      { status: 400 }
-    );
+  const bodyResult = await readBoundedJsonBody(request, 16384);
+  if (!bodyResult.ok) {
+    return bodyResult.response;
   }
 
-  const parsed = startInterviewSchema.safeParse(body);
+  const parsed = startInterviewSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -54,33 +57,38 @@ export async function POST(request: NextRequest) {
 
   const { role, difficulty, questionCount } = parsed.data;
 
-  // Ensure profile exists for users who signed up before schema trigger was created
-  await supabase
-    .from("profiles")
-    .upsert({ id: user.id }, { onConflict: "id" });
+  await ensureProfileAndPreferences(supabase, user.id);
 
   let rateLimit;
   try {
     rateLimit = await checkUserDailySessionLimit(supabase, user.id);
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: rateLimit.message, rateLimit },
+        { status: 429 }
+      );
+    }
+
+    const quota = await consumeEndpointQuota(
+      supabase,
+      user.id,
+      "interview_start"
+    );
+    if (!quota.allowed) {
+      return NextResponse.json(
+        { error: quota.message, rateLimit: quota },
+        { status: 429 }
+      );
+    }
   } catch (error) {
     return NextResponse.json(
       {
         error:
           error instanceof Error
             ? error.message
-            : "Could not check daily session limit.",
+            : "Could not verify daily session limit.",
       },
       { status: 500 }
-    );
-  }
-
-  if (!rateLimit.allowed) {
-    return NextResponse.json(
-      {
-        error: rateLimit.message,
-        rateLimit,
-      },
-      { status: 429 }
     );
   }
 
@@ -91,7 +99,13 @@ export async function POST(request: NextRequest) {
       difficulty,
       questionCount,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof GeminiServiceError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
     return NextResponse.json(
       {
         error:

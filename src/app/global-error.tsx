@@ -15,25 +15,23 @@ export default function GlobalError({
       : "A critical application error occurred.";
 
   const handleRetry = () => {
-    if (retry) {
-      retry();
-    } else if (reset) {
-      reset();
-    } else {
-      window.location.reload();
-    }
+    if (retry) retry();
+    else if (reset) reset();
+    else window.location.reload();
   };
 
   return (
     <html lang="en">
-      <body className="flex min-h-screen items-center justify-center bg-[#090d16] p-6 font-sans text-[#f1f5f9]">
-        <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#26324b] bg-[#151e31] p-8 text-center">
-          <h1 className="text-2xl font-bold">Application Error</h1>
-          <p className="text-sm text-[#94a3b8]">{message}</p>
+      <body className="flex min-h-screen items-center justify-center bg-[#09090b] p-6 font-sans text-[#f4f4f5]">
+        <div className="w-full max-w-md space-y-4 rounded-xl border border-white/10 bg-[#151519] p-8 text-center">
+          <h1 className="text-xl font-semibold tracking-tight">
+            NEXORA AI — System Error
+          </h1>
+          <p className="text-sm text-[#a1a1aa]">{message}</p>
           <button
             type="button"
             onClick={handleRetry}
-            className="rounded-lg bg-[#6366f1] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4f46e5]"
+            className="rounded-lg bg-[#f4f4f5] px-4 py-2 text-sm font-medium text-[#09090b] hover:bg-white"
           >
             Try again
           </button>

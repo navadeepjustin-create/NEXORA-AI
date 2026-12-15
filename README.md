@@ -1,6 +1,6 @@
-# AI Interview Coach
+# NEXORA AI — Multi-Coach Platform & AI Interview Coach
 
-An interactive full-stack web application where engineers pick a target role and difficulty, answer tailored technical interview questions one at a time by text or voice, receive structured AI scoring and coaching feedback, and track progress over time.
+**Your Intelligence. Your Advantage.** An interactive full-stack AI coaching workspace featuring 10 specialized coaches (Interview, Chef, Sports, Study, Fitness, Coding, Language, Finance, Music, Creativity), persistent Postgres conversations & saved libraries, and a clean light/dark SaaS interface.
 
 Built for desktop and mobile browsers across macOS, Windows, Linux, iOS Safari, and Android Chrome.
 
@@ -8,13 +8,14 @@ Built for desktop and mobile browsers across macOS, Windows, Linux, iOS Safari, 
 
 ## Features
 
-- **Role & Difficulty Calibration**: Practice **Frontend**, **Backend**, **Full-stack**, **Data**, or **DevOps** tracks across **Easy**, **Medium**, and **Hard** difficulties with **3**, **5**, or **8** questions per round.
+- **10 Specialized AI Coaches**: Marketplace & dedicated interactive studios for Interview, Chef, Sports, Study, Fitness, Coding, Language, Finance, Music, and Creativity coaches—each with dedicated system instructions, persistent chat history, saved items library, and safety boundaries.
+- **Role & Difficulty Calibration (Interview Coach)**: Practice **Frontend**, **Backend**, **Full-stack**, **Data**, or **DevOps** tracks across **Easy**, **Medium**, and **Hard** difficulties with **3**, **5**, or **8** questions per round.
 - **Focused Interview Room**: One question at a time, progress indicator, a skippable 3-minute timer per question, and automatic resume for unfinished sessions.
 - **Text + Voice Input**: Always-available keyboard answer box plus optional Web Speech API dictation with automatic feature detection.
-- **Structured AI Scoring**: Powered by Google Gemini (`@google/genai`), returning strict JSON (`score` 1–10, `strengths`, `improvements`, `idealAnswer`) validated with Zod, clamped scores, automatic retries on invalid JSON/API errors, and an in-UI **Try again** recovery flow.
-- **Progress Analytics Dashboard**: Track score trajectory over time, compare average scores by role with mobile-friendly Recharts charts, and review private per-question feedback reports.
-- **Privacy & Safety**: Supabase Auth + Row Level Security (RLS) on every table, daily limit of 10 sessions per 24 hours per user, optional Google OAuth (hidden unless configured), and a **Delete my data** action in Settings.
-- **Installable PWA & Theme Toggle**: Installable web manifest and PNG icons (`192x192`, `512x512`, maskable, and Apple touch icon) with dark UI by default and a light-mode toggle respecting `prefers-color-scheme`.
+- **Structured AI Scoring**: Powered by Google Gemini (`@google/genai`), returning strict JSON validated with Zod, bounded timeouts, primary→fallback model resilience (`GEMINI_FALLBACK_MODEL`), and explicit **Try again** recovery flows.
+- **Persistent Progress & Analytics Dashboard**: Track interview score trajectory over time, compare average scores by role, review ecosystem coaching activity with Recharts, and continue past coach conversations across devices.
+- **Privacy & Safety**: Supabase Auth (PKCE + OTP `token_hash`) + Row Level Security (RLS) across all 9 Postgres tables, atomic DB-backed rate limiting (`consume_usage_quota`), optional Google OAuth, and a **Delete my data** action in Settings that preserves your login account.
+- **Installable PWA & Theme Toggle**: Installable web manifest and PNG icons (`192x192`, `512x512`, maskable, and Apple touch icon) with obsidian dark UI by default and a light-mode toggle respecting `prefers-color-scheme`.
 
 ---
 
@@ -32,14 +33,14 @@ Built for desktop and mobile browsers across macOS, Windows, Linux, iOS Safari, 
 
 ## Screenshots
 
-| View | Description |
-| --- | --- |
-| **Landing & Auth** | Hero overview with sample coaching card, email/password sign-in/up, and optional Google OAuth |
-| **Interview Setup** | Role, difficulty, and question count selector with 24-hour allowance tracker and unfinished session resume cards |
-| **Interview Room** | One-at-a-time prompt, skippable 3-minute countdown, voice/text answer composer, and immediate structured feedback |
-| **Dashboard & Results** | Score-over-time line chart, average-by-role bar chart, past session history, and private per-question reports |
+| View | Preview | Description |
+| --- | --- | --- |
+| **Landing (Dark)** | ![Landing Dark](./docs/screenshots/landing-dark.png) | Hero overview with structured answer rubric preview, capability matrix, and featured coaches |
+| **Landing (Light)** | ![Landing Light](./docs/screenshots/landing-light.png) | Accessible light-mode workspace theme respecting `prefers-color-scheme` |
+| **AI Coach Marketplace** | ![Coach Marketplace](./docs/screenshots/coaches-marketplace-dark.png) | Sidebar navigation with category filters and search across all 10 specialized coaches |
+| **Authentication** | ![Sign In](./docs/screenshots/login-dark.png) | Email/password sign-in, signup, password recovery, and optional Google OAuth |
 
-> Add your own rendered screenshots under `docs/screenshots/` after running locally or deploying to Vercel.
+> Additional signed-in screenshots (Dashboard analytics, Interview Setup, Interview Room, Results) will be captured under `docs/screenshots/` once live signed-in browser verification completes.
 
 ---
 
@@ -60,9 +61,9 @@ For click-by-click Supabase, Google OAuth, and Gemini setup instructions, see [`
    Fill in all variables in `.env.local` (see table below).
 4. **Run the development server**:
    ```bash
-   npm run dev
+   npm run dev -- --port 3001
    ```
-   Open [http://localhost:3000](http://localhost:3000).
+   Open [http://localhost:3001](http://localhost:3001).
 5. **Run verification checks**:
    ```bash
    npm run typecheck
@@ -78,10 +79,11 @@ For click-by-click Supabase, Google OAuth, and Gemini setup instructions, see [`
 | Variable | Required | Client / Server | Description |
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Both | Your Supabase project URL (`https://<ref>.supabase.co`) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Both | Your Supabase public anon/publishable key |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Both | Your Supabase public anon/publishable key (also accepts `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) |
 | `GEMINI_API_KEY` | Yes | Server only | Google Gemini API key from Google AI Studio |
-| `GEMINI_MODEL` | Yes | Server only | Gemini model identifier (e.g. `gemini-4-hydrogen`) |
-| `NEXT_PUBLIC_SITE_URL` | Yes | Both | Canonical URL (`http://localhost:3000` locally, Vercel URL in prod) |
+| `GEMINI_MODEL` | Yes | Server only | Primary Gemini model identifier (e.g. `gemini-4-hydrogen`) |
+| `GEMINI_FALLBACK_MODEL` | Optional | Server only | Fallback model for `429`/`503` quota errors (e.g. `gemini-3.5-flash`) |
+| `NEXT_PUBLIC_SITE_URL` | Yes | Both | Canonical URL (`http://localhost:3001` locally, Vercel URL in prod) |
 | `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` | Optional | Both | Set to `"true"` to show Google login, `"false"` to hide (auto-detects when unset) |
 
 ---
@@ -94,7 +96,7 @@ For click-by-click Supabase, Google OAuth, and Gemini setup instructions, see [`
 4. Deploy.
 5. In your Supabase Dashboard under **Authentication → URL Configuration**:
    - Set **Site URL** to `https://<app>.vercel.app`.
-   - Ensure **Redirect URLs** includes both `http://localhost:3000/auth/callback` and `https://<app>.vercel.app/auth/callback`.
+   - Ensure **Redirect URLs** includes `http://localhost:3001/auth/callback`, `http://localhost:3000/auth/callback`, and `https://<app>.vercel.app/auth/callback`.
 
 ---
 

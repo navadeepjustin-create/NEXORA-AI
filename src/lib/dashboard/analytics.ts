@@ -1,4 +1,10 @@
-import type { InterviewRole, SessionRow } from "@/types/database";
+import { getCoachBySlug, type CoachSlug } from "@/lib/coaches/catalog";
+import type {
+  CoachConversationRow,
+  InterviewRole,
+  SavedItemRow,
+  SessionRow,
+} from "@/types/database";
 
 export interface ScorePoint {
   id: string;
@@ -133,4 +139,101 @@ export function computeDashboardSummary(
     averageScore,
     bestScore,
   };
+}
+
+export interface CoachActivityPoint {
+  coachType: CoachSlug;
+  coachName: string;
+  sessionsOrChats: number;
+  savedItems: number;
+}
+
+export interface DbRecentCoachEntry {
+  slug: CoachSlug;
+  lastUsedAt: string;
+  sessionsCount: number;
+}
+
+export function buildCoachActivitySeries(
+  sessions: Pick<SessionRow, "id">[],
+  conversations: Pick<CoachConversationRow, "coach_type">[],
+  savedItems: Pick<SavedItemRow, "coach_type">[]
+): CoachActivityPoint[] {
+  const buckets = new Map<
+    CoachSlug,
+    { sessionsOrChats: number; savedItems: number }
+  >();
+
+  const ensureBucket = (slug: CoachSlug) => {
+    const existing = buckets.get(slug) ?? { sessionsOrChats: 0, savedItems: 0 };
+    buckets.set(slug, existing);
+    return existing;
+  };
+
+  if (sessions.length > 0) {
+    ensureBucket("interview").sessionsOrChats += sessions.length;
+  }
+
+  for (const conv of conversations) {
+    ensureBucket(conv.coach_type).sessionsOrChats += 1;
+  }
+
+  for (const item of savedItems) {
+    ensureBucket(item.coach_type).savedItems += 1;
+  }
+
+  return Array.from(buckets.entries())
+    .map(([slug, counts]) => {
+      const def = getCoachBySlug(slug);
+      return {
+        coachType: slug,
+        coachName: def ? def.name.replace(/\s+Coach$/, "") : slug,
+        sessionsOrChats: counts.sessionsOrChats,
+        savedItems: counts.savedItems,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.sessionsOrChats +
+        b.savedItems -
+        (a.sessionsOrChats + a.savedItems)
+    );
+}
+
+export function buildRecentCoachesFromDb(
+  sessions: Pick<SessionRow, "created_at">[],
+  conversations: Pick<CoachConversationRow, "coach_type" | "updated_at">[],
+  savedItems: Pick<SavedItemRow, "coach_type" | "created_at">[]
+): DbRecentCoachEntry[] {
+  const map = new Map<CoachSlug, DbRecentCoachEntry>();
+
+  const touch = (slug: CoachSlug, timestamp: string) => {
+    const prev = map.get(slug);
+    if (!prev) {
+      map.set(slug, { slug, lastUsedAt: timestamp, sessionsCount: 1 });
+      return;
+    }
+    const prevTime = new Date(prev.lastUsedAt).getTime();
+    const nextTime = new Date(timestamp).getTime();
+    map.set(slug, {
+      slug,
+      lastUsedAt: nextTime > prevTime ? timestamp : prev.lastUsedAt,
+      sessionsCount: prev.sessionsCount + 1,
+    });
+  };
+
+  for (const s of sessions) {
+    touch("interview", s.created_at);
+  }
+  for (const c of conversations) {
+    touch(c.coach_type, c.updated_at);
+  }
+  for (const item of savedItems) {
+    touch(item.coach_type, item.created_at);
+  }
+
+  return Array.from(map.values()).sort(
+    (a, b) =>
+      new Date(b.lastUsedAt).getTime() - new Date(a.lastUsedAt).getTime()
+  );
 }

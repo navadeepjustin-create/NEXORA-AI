@@ -1,8 +1,8 @@
 import {
+  AlertCircle,
   ArrowLeft,
   CheckCircle2,
   Lightbulb,
-  AlertCircle,
   PlayCircle,
   PlusCircle,
 } from "lucide-react";
@@ -11,6 +11,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EnvBanner } from "@/components/common/EnvBanner";
+import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
+import { ResultsBreakdownChart } from "@/components/results/ResultsBreakdownChart";
+import { buttonClasses } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/States";
 import { validateServerEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AnswerFeedback } from "@/types/database";
@@ -38,7 +42,7 @@ async function ResultsContent({
 }) {
   if (!validateServerEnv().ok) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+      <div className="px-4 py-10 sm:px-6">
         <EnvBanner />
       </div>
     );
@@ -89,8 +93,13 @@ async function ResultsContent({
       ? Math.round(Number(session.overall_score) * 10) / 10
       : computedAverage;
 
+  const chartData = answerRows.map((item) => ({
+    question: `Q${item.position}`,
+    score: item.score,
+  }));
+
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6 lg:px-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/dashboard"
@@ -104,15 +113,15 @@ async function ResultsContent({
           {session.status === "in_progress" && (
             <Link
               href={`/interview/${session.id}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent)] transition hover:opacity-90"
+              className={buttonClasses({ variant: "secondary", size: "sm" })}
             >
-              <PlayCircle className="h-4 w-4" aria-hidden="true" />
+              <PlayCircle className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
               Resume Session
             </Link>
           )}
           <Link
             href="/setup"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)]"
+            className={buttonClasses({ variant: "primary", size: "sm" })}
           >
             <PlusCircle className="h-4 w-4" aria-hidden="true" />
             New Interview
@@ -120,20 +129,20 @@ async function ResultsContent({
         </div>
       </div>
 
-      <section className="coach-card flex flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center">
+      <section className="nexora-card flex flex-col justify-between gap-6 border-[var(--border-hover)]/40 p-6 sm:flex-row sm:items-center">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <span className="rounded-md bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent)]">
+            <span className="rounded-md border border-[var(--badge-border)] bg-[var(--badge-bg)] px-2 py-0.5 font-medium text-[var(--badge-text)]">
               {session.role}
             </span>
-            <span className="rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1">
+            <span className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1">
               {session.difficulty}
             </span>
-            <span className="rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[var(--text-muted)]">
+            <span className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[var(--text-muted)]">
               {answerRows.length} / {session.question_count} answered
             </span>
           </div>
-          <h1 className="font-display text-2xl font-bold sm:text-3xl">
+          <h1 className="font-display text-2xl font-extrabold sm:text-3xl">
             Session Feedback Report
           </h1>
           <p className="text-xs text-[var(--text-muted)]">
@@ -143,24 +152,26 @@ async function ResultsContent({
           </p>
         </div>
 
-        <div className="flex flex-col items-start rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] px-6 py-4 sm:items-end">
-          <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+        <div className="flex flex-col items-start rounded-lg border border-[var(--badge-border)] bg-[var(--badge-bg)] px-5 py-3.5 sm:items-end">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--badge-text)]">
             Overall Score
           </span>
-          <span className="mt-1 font-mono text-3xl font-extrabold text-[var(--text)]">
+          <span className="mt-0.5 font-mono text-2xl font-bold tabular-nums text-[var(--text)]">
             {displayScore !== null ? `${displayScore} / 10` : "—"}
           </span>
         </div>
       </section>
 
+      {answerRows.length > 0 && <ResultsBreakdownChart data={chartData} />}
+
       {answerRows.length === 0 ? (
-        <div className="coach-card p-8 text-center">
+        <div className="nexora-card p-8 text-center">
           <p className="text-sm text-[var(--text-muted)]">
             No answers have been submitted in this session yet.
           </p>
           <Link
             href={`/interview/${session.id}`}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white"
+            className={`mt-4 ${buttonClasses({ variant: "primary", size: "md" })}`}
           >
             Continue Interview
           </Link>
@@ -170,25 +181,17 @@ async function ResultsContent({
           {answerRows.map((item) => {
             const fb = item.feedback as AnswerFeedback;
             return (
-              <article key={item.id} className="coach-card space-y-5 p-6">
+              <article key={item.id} className="nexora-card space-y-5 p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-4">
                   <div className="space-y-1">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+                    <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
                       Question {item.position}
                     </span>
                     <h2 className="font-display text-base font-bold sm:text-lg">
                       {item.question}
                     </h2>
                   </div>
-                  <span
-                    className={`shrink-0 rounded-xl px-3.5 py-1.5 font-mono text-sm font-bold ${
-                      item.score >= 8
-                        ? "bg-[var(--success-soft)] text-[var(--success)]"
-                        : item.score >= 5
-                        ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                        : "bg-[var(--warning-soft)] text-[var(--warning)]"
-                    }`}
-                  >
+                  <span className="shrink-0 rounded-md border border-[var(--badge-border)] bg-[var(--badge-bg)] px-3 py-1 font-mono text-sm font-semibold tabular-nums text-[var(--badge-text)]">
                     {item.score} / 10
                   </span>
                 </div>
@@ -197,7 +200,7 @@ async function ResultsContent({
                   <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     Your Answer
                   </p>
-                  <p className="whitespace-pre-line rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 text-sm leading-relaxed text-[var(--text)]">
+                  <p className="whitespace-pre-line rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] p-4 text-sm leading-relaxed text-[var(--text)]">
                     {item.answer}
                   </p>
                 </div>
@@ -221,7 +224,7 @@ async function ResultsContent({
                   </div>
 
                   <div className="space-y-2">
-                    <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--warning)]">
+                    <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
                       <AlertCircle className="h-4 w-4" aria-hidden="true" />
                       Improvements
                     </h3>
@@ -239,7 +242,7 @@ async function ResultsContent({
                 </div>
 
                 {fb?.idealAnswer && (
-                  <div className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
+                  <div className="space-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
                     <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
                       <Lightbulb className="h-4 w-4" aria-hidden="true" />
                       Ideal Model Answer
@@ -264,15 +267,17 @@ export default function ResultsPage({
   params: Promise<{ sessionId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
-          <div className="h-28 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />
-          <div className="h-64 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />
-        </div>
-      }
-    >
-      <ResultsContent params={params} />
-    </Suspense>
+    <WorkspaceShell>
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-64" />
+          </div>
+        }
+      >
+        <ResultsContent params={params} />
+      </Suspense>
+    </WorkspaceShell>
   );
 }

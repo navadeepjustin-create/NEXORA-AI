@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Navbar } from "@/components/layout/Navbar";
+import { ToastProvider } from "@/components/ui/Toast";
+import { validateClientEnv } from "@/lib/env";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -10,18 +12,27 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+function resolveMetadataBase(): URL {
+  const clientEnv = validateClientEnv();
+  if (clientEnv.ok) {
+    return new URL(clientEnv.data.NEXT_PUBLIC_SITE_URL);
+  }
+  return new URL("http://localhost:3001");
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: {
-    default: "AI Interview Coach",
-    template: "%s | AI Interview Coach",
+    default: "NEXORA AI — Your Intelligence. Your Advantage.",
+    template: "%s | NEXORA AI",
   },
   description:
-    "Practice role-specific technical interviews one question at a time with voice or text answers and structured AI feedback.",
-  applicationName: "AI Interview Coach",
+    "All-in-one cinematic AI coaching platform with 10 specialized coaches across career, engineering, culinary, fitness, learning, and strategy.",
+  applicationName: "NEXORA AI",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Interview Coach",
+    title: "NEXORA AI",
   },
   icons: {
     icon: [
@@ -42,8 +53,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#090d16" },
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
   ],
 };
 
@@ -64,8 +75,10 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col antialiased">
-        <Navbar />
-        <main className="flex-1">{children}</main>
+        <ToastProvider>
+          <Navbar />
+          <main className="flex flex-1 flex-col">{children}</main>
+        </ToastProvider>
       </body>
     </html>
   );

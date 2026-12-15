@@ -64,6 +64,13 @@ export function ThemeToggle() {
       // Ignore private browsing storage errors
     }
     window.dispatchEvent(new Event(THEME_EVENT));
+    void fetch("/api/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: next }),
+    }).catch(() => {
+      // Ignore if unauthenticated or offline
+    });
   }
 
   return (
@@ -75,7 +82,7 @@ export function ThemeToggle() {
           ? `Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`
           : "Toggle color theme"
       }
-      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-muted)] transition hover:border-[var(--accent)] hover:text-[var(--text)]"
+      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] transition hover:border-[var(--border-hover)] hover:text-[var(--text)]"
       title={resolvedTheme ? `Current: ${resolvedTheme} mode` : "Toggle theme"}
     >
       {resolvedTheme === "light" ? (

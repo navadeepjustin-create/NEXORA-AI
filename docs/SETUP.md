@@ -1,6 +1,6 @@
-# Setup Guide — AI Interview Coach
+# Setup Guide — NEXORA AI
 
-Follow these click-by-click instructions to configure Supabase, Google Gemini, authentication redirect URLs, and run the app locally or on Vercel.
+Follow these click-by-click instructions to configure Supabase (database + auth), Google Gemini, authentication redirect URLs, and run NEXORA AI locally or on Vercel.
 
 ---
 
@@ -24,7 +24,11 @@ Follow these click-by-click instructions to configure Supabase, Google Gemini, a
 4. Click **Run** (or press `Cmd+Enter` / `Ctrl+Enter`).
 5. Confirm that the query succeeds with no errors.
    - `schema.sql` is idempotent (`create table if not exists`, `create index if not exists`, `drop policy if exists` before every `create policy`), so it is safe to re-run at any time.
-6. Verify under **Database** → **Tables** (or **Table Editor**) that `profiles`, `sessions`, and `answers` exist in the `public` schema with Row Level Security (RLS) enabled.
+6. Verify under **Database** → **Tables** (or **Table Editor**) that all 9 tables exist in `public` with Row Level Security (RLS) enabled:
+   - `profiles`, `sessions`, `answers`
+   - `coach_conversations`, `coach_messages`, `coach_progress`
+   - `user_preferences`, `usage_events`, `saved_items`
+   - If you previously ran the earlier 3-table schema, either re-run the full unified [`/supabase/schema.sql`](../supabase/schema.sql) (safe and idempotent) or run [`/supabase/migrations/202612090002_nexora_ecosystem.sql`](../supabase/migrations/202612090002_nexora_ecosystem.sql) in the Supabase SQL Editor.
 
 ---
 
@@ -53,6 +57,7 @@ To enable Google sign-in:
    - Application type: **Web application**.
    - Name: `AI Interview Coach`.
    - Under **Authorized JavaScript origins**, add:
+     - `http://localhost:3001`
      - `http://localhost:3000`
      - `https://your-vercel-domain.vercel.app` (replace with your actual Vercel domain)
    - Under **Authorized redirect URIs**, add your Supabase callback URL (found in Supabase → **Authentication** → **Providers** → **Google**):
@@ -72,9 +77,11 @@ Both email confirmation links and Google OAuth callbacks redirect back through `
 
 1. In Supabase Dashboard, go to **Authentication** → **URL Configuration**.
 2. Set **Site URL** to:
-   - Local development: `http://localhost:3000`
+   - Local development: `http://localhost:3001` (or `http://localhost:3000` if running on port 3000)
    - Production (once deployed): `https://your-vercel-domain.vercel.app`
 3. Under **Redirect URLs**, click **Add URL** and add **both** local and production callback URLs:
+   - `http://localhost:3001/auth/callback`
+   - `http://127.0.0.1:3001/auth/callback`
    - `http://localhost:3000/auth/callback`
    - `http://127.0.0.1:3000/auth/callback`
    - `https://your-vercel-domain.vercel.app/auth/callback`
@@ -89,11 +96,12 @@ Both email confirmation links and Google OAuth callbacks redirect back through `
 2. Sign in with your Google account and click **Create API key**.
 3. Select or create a Google Cloud project for the key and copy the generated key (`AIza...`).
 4. Set `GEMINI_API_KEY` to this value in `.env.local`.
-5. Set `GEMINI_MODEL` to a current Gemini model, for example:
+5. Set `GEMINI_MODEL` and an optional resilient fallback model in `.env.local`:
    ```env
    GEMINI_MODEL=gemini-4-hydrogen
+   GEMINI_FALLBACK_MODEL=gemini-3.5-flash
    ```
-   > **Note:** Keep `GEMINI_API_KEY` strictly on the server (never prefix it with `NEXT_PUBLIC_`).
+   > **Note:** Free-tier quotas on `gemini-4-hydrogen` can hit daily limits quickly (`429`); setting `GEMINI_FALLBACK_MODEL=gemini-3.5-flash` allows NEXORA AI to fail over cleanly without hanging. Keep `GEMINI_API_KEY` strictly on the server (never prefix it with `NEXT_PUBLIC_`).
 
 ---
 
@@ -109,15 +117,17 @@ Both email confirmation links and Google OAuth callbacks redirect back through `
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
    GEMINI_API_KEY=your-gemini-api-key
    GEMINI_MODEL=gemini-4-hydrogen
-   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   GEMINI_FALLBACK_MODEL=gemini-3.5-flash
+   NEXT_PUBLIC_SITE_URL=http://localhost:3001
    NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=false
    ```
-3. Install dependencies and start the development server:
+3. Install dependencies, verify connections, and start the development server:
    ```bash
    npm install
-   npm run dev
+   npm run verify:env
+   npm run dev -- --port 3001
    ```
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+4. Open [http://localhost:3001](http://localhost:3001) in your browser.
    - If any required environment variable is missing or invalid, the server logs and UI banner will clearly list the missing keys.
 
 ---
@@ -131,6 +141,7 @@ Both email confirmation links and Google OAuth callbacks redirect back through `
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `GEMINI_API_KEY`
    - `GEMINI_MODEL` (e.g., `gemini-4-hydrogen`)
+   - `GEMINI_FALLBACK_MODEL` (optional, e.g., `gemini-3.5-flash`)
    - `NEXT_PUBLIC_SITE_URL` = `https://your-vercel-domain.vercel.app`
    - `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` = `true` or `false`
 4. Click **Deploy**.

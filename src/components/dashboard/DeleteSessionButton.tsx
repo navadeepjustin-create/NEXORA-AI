@@ -3,9 +3,11 @@
 import { Loader2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useToast } from "@/components/ui/Toast";
 
 export function DeleteSessionButton({ sessionId }: { sessionId: string }) {
   const router = useRouter();
+  const { pushToast } = useToast();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -16,8 +18,19 @@ export function DeleteSessionButton({ sessionId }: { sessionId: string }) {
         method: "DELETE",
       });
       if (response.ok) {
+        pushToast("Interview session deleted.", "success");
         router.refresh();
+      } else {
+        const payload = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        pushToast(
+          payload?.error ?? "Could not delete interview session.",
+          "error"
+        );
       }
+    } catch {
+      pushToast("Network error while deleting interview session.", "error");
     } finally {
       setDeleting(false);
       setConfirming(false);

@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EnvBanner } from "@/components/common/EnvBanner";
 import { InterviewRoom } from "@/components/interview/InterviewRoom";
+import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
+import { Skeleton } from "@/components/ui/States";
 import { validateServerEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -82,16 +84,18 @@ export default function InterviewPage({
   params: Promise<{ sessionId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
-          <div className="h-10 w-56 animate-pulse rounded-lg bg-[var(--surface)]" />
-          <div className="h-36 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />
-          <div className="h-56 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />
-        </div>
-      }
-    >
-      <InterviewContent params={params} />
-    </Suspense>
+    <WorkspaceShell>
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+            <Skeleton className="h-12 w-56" />
+            <Skeleton className="h-36 w-full" />
+            <Skeleton className="h-56 w-full" />
+          </div>
+        }
+      >
+        <InterviewContent params={params} />
+      </Suspense>
+    </WorkspaceShell>
   );
 }

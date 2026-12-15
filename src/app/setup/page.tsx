@@ -3,18 +3,20 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EnvBanner } from "@/components/common/EnvBanner";
 import { SetupForm } from "@/components/interview/SetupForm";
+import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
+import { Skeleton } from "@/components/ui/States";
 import { validateServerEnv } from "@/lib/env";
 import { checkUserDailySessionLimit } from "@/lib/interview/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "New Interview",
+  title: "Interview Setup",
 };
 
 async function SetupContent() {
   if (!validateServerEnv().ok) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+      <div className="px-4 py-8 sm:px-6">
         <EnvBanner />
       </div>
     );
@@ -41,7 +43,7 @@ async function SetupContent() {
   ]);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-2">
       <SetupForm
         rateLimit={rateLimit}
         inProgressSessions={inProgressRes.data ?? []}
@@ -52,15 +54,17 @@ async function SetupContent() {
 
 export default function SetupPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
-          <div className="h-10 w-64 animate-pulse rounded-lg bg-[var(--surface)]" />
-          <div className="h-72 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />
-        </div>
-      }
-    >
-      <SetupContent />
-    </Suspense>
+    <WorkspaceShell>
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+            <Skeleton className="h-12 w-64" />
+            <Skeleton className="h-72 w-full" />
+          </div>
+        }
+      >
+        <SetupContent />
+      </Suspense>
+    </WorkspaceShell>
   );
 }

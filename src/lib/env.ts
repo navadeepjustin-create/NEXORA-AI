@@ -1,9 +1,28 @@
 import { z } from "zod";
 
+const PLACEHOLDER_FRAGMENTS = [
+  "your-project-ref",
+  "your-supabase-anon-key",
+  "your-gemini-api-key",
+  "replace-with",
+  "changeme",
+];
+
+export const DEPRECATED_GEMINI_MODEL_PATTERN =
+  /^(models\/)?gemini-(1\.0|1\.5|2\.0|2\.5)\b/i;
+
+export function isPlaceholderValue(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  return PLACEHOLDER_FRAGMENTS.some((fragment) => normalized.includes(fragment));
+}
+
 const httpUrlSchema = z
   .string()
   .trim()
   .min(1, "Must be set")
+  .refine((value) => !isPlaceholderValue(value), {
+    message: "Replace example placeholder with your real project URL",
+  })
   .refine(
     (value) => {
       try {
@@ -16,18 +35,37 @@ const httpUrlSchema = z
     { message: "Must be a valid http:// or https:// URL" }
   );
 
+const secretStringSchema = z
+  .string()
+  .trim()
+  .min(1, "Must be set")
+  .refine((value) => !isPlaceholderValue(value), {
+    message: "Replace example placeholder with your real credential",
+  });
+
+export const geminiModelSchema = z
+  .string()
+  .trim()
+  .min(1, "Must be set")
+  .refine((value) => !isPlaceholderValue(value), {
+    message: "Replace placeholder with a valid Gemini model ID",
+  })
+  .refine((value) => !DEPRECATED_GEMINI_MODEL_PATTERN.test(value), {
+    message:
+      "Deprecated legacy Gemini model; use a current model such as gemini-4-hydrogen",
+  });
+
 export const clientEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: httpUrlSchema,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().trim().min(1, "Must be set"),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: secretStringSchema,
   NEXT_PUBLIC_SITE_URL: httpUrlSchema,
-  NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: z
-    .enum(["true", "false"])
-    .optional(),
+  NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: z.enum(["true", "false"]).optional(),
 });
 
 export const serverEnvSchema = clientEnvSchema.extend({
-  GEMINI_API_KEY: z.string().trim().min(1, "Must be set"),
-  GEMINI_MODEL: z.string().trim().min(1, "Must be set"),
+  GEMINI_API_KEY: secretStringSchema,
+  GEMINI_MODEL: geminiModelSchema,
+  GEMINI_FALLBACK_MODEL: geminiModelSchema.optional(),
 });
 
 export type ClientEnv = z.infer<typeof clientEnvSchema>;
@@ -71,7 +109,9 @@ export const REQUIRED_CLIENT_ENV_KEYS = [
 export function getRawClientEnv(): Record<string, string | undefined> {
   return {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_GOOGLE_AUTH_ENABLED:
       process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === undefined ||
@@ -86,6 +126,11 @@ export function getRawServerEnv(): Record<string, string | undefined> {
     ...getRawClientEnv(),
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     GEMINI_MODEL: process.env.GEMINI_MODEL,
+    GEMINI_FALLBACK_MODEL:
+      process.env.GEMINI_FALLBACK_MODEL === undefined ||
+      process.env.GEMINI_FALLBACK_MODEL.trim() === ""
+        ? undefined
+        : process.env.GEMINI_FALLBACK_MODEL,
   };
 }
 
@@ -93,17 +138,24 @@ function formatValidationFailure<T>(
   raw: Record<string, string | undefined>,
   result: z.ZodSafeParseError<T>
 ): EnvValidationResult<T> {
-  const errors: EnvFieldError[] = result.error.issues.map((issue) => {
+  const seenKeys = new Set<string>();
+  const errors: EnvFieldError[] = [];
+
+  for (const issue of result.error.issues) {
     const key = String(issue.path[0] ?? "ENV");
+    if (seenKeys.has(key)) {
+      continue;
+    }
+    seenKeys.add(key);
     const rawValue = raw[key];
     const isMissing = rawValue === undefined || rawValue.trim() === "";
-    return {
+    errors.push({
       key,
       message: isMissing ? "Missing required environment variable" : issue.message,
-    };
-  });
+    });
+  }
 
-  const missing = Array.from(new Set(errors.map((e) => e.key)));
+  const missing = Array.from(seenKeys);
   const lines = errors.map((e) => `  - ${e.key}: ${e.message}`);
   const formattedMessage = [
     "Environment validation failed. Please configure the following variable(s) in .env.local (see .env.example and docs/SETUP.md):",
@@ -119,10 +171,22 @@ function formatValidationFailure<T>(
   };
 }
 
+function normalizeRawEnv(
+  raw: Record<string, string | undefined>
+): Record<string, string | undefined> {
+  return {
+    ...raw,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY:
+      raw.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      raw.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  };
+}
+
 export function validateClientEnv(
   raw: Record<string, string | undefined> = getRawClientEnv()
 ): EnvValidationResult<ClientEnv> {
-  const parsed = clientEnvSchema.safeParse(raw);
+  const normalized = normalizeRawEnv(raw);
+  const parsed = clientEnvSchema.safeParse(normalized);
   if (parsed.success) {
     return {
       ok: true,
@@ -132,13 +196,14 @@ export function validateClientEnv(
       formattedMessage: null,
     };
   }
-  return formatValidationFailure(raw, parsed);
+  return formatValidationFailure(normalized, parsed);
 }
 
 export function validateServerEnv(
   raw: Record<string, string | undefined> = getRawServerEnv()
 ): EnvValidationResult<ServerEnv> {
-  const parsed = serverEnvSchema.safeParse(raw);
+  const normalized = normalizeRawEnv(raw);
+  const parsed = serverEnvSchema.safeParse(normalized);
   if (parsed.success) {
     return {
       ok: true,
@@ -148,7 +213,7 @@ export function validateServerEnv(
       formattedMessage: null,
     };
   }
-  return formatValidationFailure(raw, parsed);
+  return formatValidationFailure(normalized, parsed);
 }
 
 export class EnvValidationError extends Error {

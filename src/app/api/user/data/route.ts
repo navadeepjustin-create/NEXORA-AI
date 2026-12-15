@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { EnvValidationError, getServerEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { deleteAllUserOwnedData } from "@/lib/user/data-deletion";
 
 export async function DELETE() {
   try {
@@ -25,29 +26,18 @@ export async function DELETE() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { error: answersError } = await supabase
-    .from("answers")
-    .delete()
-    .eq("user_id", user.id);
-
-  if (answersError) {
+  try {
+    await deleteAllUserOwnedData(supabase, user.id);
+    return NextResponse.json({ deleted: true });
+  } catch (error) {
     return NextResponse.json(
-      { error: "Failed to delete your answers." },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to delete your data.",
+      },
       { status: 500 }
     );
   }
-
-  const { error: sessionsError } = await supabase
-    .from("sessions")
-    .delete()
-    .eq("user_id", user.id);
-
-  if (sessionsError) {
-    return NextResponse.json(
-      { error: "Failed to delete your interview sessions." },
-      { status: 500 }
-    );
-  }
-
-  return NextResponse.json({ deleted: true });
 }

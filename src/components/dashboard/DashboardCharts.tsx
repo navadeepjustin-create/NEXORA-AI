@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import type {
+  CoachActivityPoint,
   RoleAveragePoint,
   ScorePoint,
 } from "@/lib/dashboard/analytics";
@@ -20,6 +21,7 @@ import type {
 interface DashboardChartsProps {
   scoreSeries: ScorePoint[];
   roleAverages: RoleAveragePoint[];
+  coachActivity?: CoachActivityPoint[];
 }
 
 const emptySubscribe = () => () => {};
@@ -27,6 +29,7 @@ const emptySubscribe = () => () => {};
 export function DashboardCharts({
   scoreSeries,
   roleAverages,
+  coachActivity = [],
 }: DashboardChartsProps) {
   const mounted = useSyncExternalStore(
     emptySubscribe,
@@ -34,18 +37,27 @@ export function DashboardCharts({
     () => false
   );
 
-  if (scoreSeries.length === 0) {
+  if (scoreSeries.length === 0 && coachActivity.length === 0) {
     return null;
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <section className="coach-card min-w-0 space-y-4 p-4 sm:p-6">
-        <div>
-          <h2 className="font-display text-base font-bold">Score over time</h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            Completed session averages (1–10 scale)
-          </p>
+    <div className="space-y-6">
+      {scoreSeries.length > 0 && (
+        <div className="grid gap-6 lg:grid-cols-2">
+      <section className="nexora-card min-w-0 space-y-4 p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-bold">
+              Score over time
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Completed interview averages (1–10 scale)
+            </p>
+          </div>
+          <span className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+            Trend
+          </span>
         </div>
 
         {!mounted ? (
@@ -57,6 +69,12 @@ export function DashboardCharts({
                 data={scoreSeries}
                 margin={{ top: 10, right: 12, left: -18, bottom: 4 }}
               >
+                <defs>
+                  <linearGradient id="nexoraLineGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="var(--chart-primary)" />
+                    <stop offset="100%" stopColor="var(--chart-primary)" stopOpacity={0.8} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid
                   stroke="var(--border)"
                   strokeDasharray="3 3"
@@ -79,9 +97,9 @@ export function DashboardCharts({
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "var(--surface)",
-                    borderColor: "var(--border)",
-                    borderRadius: "0.75rem",
+                    backgroundColor: "var(--tooltip-bg)",
+                    borderColor: "var(--tooltip-border)",
+                    borderRadius: "0.5rem",
                     color: "var(--text)",
                     fontSize: "12px",
                   }}
@@ -96,10 +114,10 @@ export function DashboardCharts({
                 <Line
                   type="monotone"
                   dataKey="score"
-                  stroke="var(--accent)"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: "var(--accent)", strokeWidth: 0 }}
-                  activeDot={{ r: 6 }}
+                  stroke="url(#nexoraLineGrad)"
+                  strokeWidth={3}
+                  dot={{ r: 3.5, fill: "var(--chart-primary)", stroke: "var(--surface)", strokeWidth: 1.5 }}
+                  activeDot={{ r: 5, fill: "var(--chart-primary)" }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -107,12 +125,19 @@ export function DashboardCharts({
         )}
       </section>
 
-      <section className="coach-card min-w-0 space-y-4 p-4 sm:p-6">
-        <div>
-          <h2 className="font-display text-base font-bold">Average by role</h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            Compare performance across tracks
-          </p>
+      <section className="nexora-card min-w-0 space-y-4 p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-bold">
+              Average by role
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Performance across engineering tracks
+            </p>
+          </div>
+          <span className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+            By Track
+          </span>
         </div>
 
         {!mounted ? (
@@ -124,6 +149,12 @@ export function DashboardCharts({
                 data={roleAverages}
                 margin={{ top: 10, right: 12, left: -18, bottom: 4 }}
               >
+                <defs>
+                  <linearGradient id="nexoraBarGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--chart-primary)" stopOpacity={0.95} />
+                    <stop offset="100%" stopColor="var(--chart-primary)" stopOpacity={0.75} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid
                   stroke="var(--border)"
                   strokeDasharray="3 3"
@@ -145,9 +176,9 @@ export function DashboardCharts({
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "var(--surface)",
-                    borderColor: "var(--border)",
-                    borderRadius: "0.75rem",
+                    backgroundColor: "var(--tooltip-bg)",
+                    borderColor: "var(--tooltip-border)",
+                    borderRadius: "0.5rem",
                     color: "var(--text)",
                     fontSize: "12px",
                   }}
@@ -162,7 +193,7 @@ export function DashboardCharts({
                 />
                 <Bar
                   dataKey="averageScore"
-                  fill="var(--accent)"
+                  fill="url(#nexoraBarGrad)"
                   radius={[8, 8, 0, 0]}
                   maxBarSize={44}
                 />
@@ -171,6 +202,81 @@ export function DashboardCharts({
           </div>
         )}
       </section>
+        </div>
+      )}
+
+      {coachActivity.length > 0 && (
+        <section className="nexora-card min-w-0 space-y-4 p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-bold">
+                Ecosystem coaching activity
+              </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Sessions, active chats, and saved resources across your coaches
+              </p>
+            </div>
+            <span className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+              All Coaches
+            </span>
+          </div>
+
+          {!mounted ? (
+            <div className="h-[220px] w-full animate-pulse rounded-xl bg-[var(--bg-elevated)]" />
+          ) : (
+            <div className="h-[220px] w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={coachActivity}
+                  margin={{ top: 10, right: 12, left: -18, bottom: 4 }}
+                >
+                  <CartesianGrid
+                    stroke="var(--border)"
+                    strokeDasharray="3 3"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="coachName"
+                    tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+                    tickLine={false}
+                    axisLine={{ stroke: "var(--border)" }}
+                    interval={0}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "var(--tooltip-bg)",
+                      borderColor: "var(--tooltip-border)",
+                      borderRadius: "0.5rem",
+                      color: "var(--text)",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Bar
+                    name="Sessions & chats"
+                    dataKey="sessionsOrChats"
+                    fill="var(--chart-primary)"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={36}
+                  />
+                  <Bar
+                    name="Saved items"
+                    dataKey="savedItems"
+                    fill="var(--chart-secondary)"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={36}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

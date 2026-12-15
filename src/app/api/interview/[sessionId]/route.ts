@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
 import { EnvValidationError, getServerEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -19,6 +20,12 @@ export async function DELETE(
   }
 
   const { sessionId } = await context.params;
+  if (!z.string().uuid().safeParse(sessionId).success) {
+    return NextResponse.json(
+      { error: "Invalid session identifier." },
+      { status: 400 }
+    );
+  }
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },

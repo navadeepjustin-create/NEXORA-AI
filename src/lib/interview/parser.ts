@@ -123,11 +123,26 @@ export function parseGeneratedQuestions(
   expectedCount: number
 ): string[] {
   const jsonPayload = extractJsonFromText(rawText);
-  const normalized = Array.isArray(jsonPayload)
+  const rawObject = Array.isArray(jsonPayload)
     ? { questions: jsonPayload }
     : jsonPayload;
 
-  const parsed = generatedQuestionsSchema.safeParse(normalized);
+  const cleanedObject =
+    rawObject &&
+    typeof rawObject === "object" &&
+    "questions" in rawObject &&
+    Array.isArray((rawObject as { questions: unknown }).questions)
+      ? {
+          questions: (rawObject as { questions: unknown[] }).questions.map(
+            (item) =>
+              typeof item === "string"
+                ? item.replace(/^\s*(?:\d+[.)]\s*|[-*•]\s*)/, "").trim()
+                : item
+          ),
+        }
+      : rawObject;
+
+  const parsed = generatedQuestionsSchema.safeParse(cleanedObject);
   if (!parsed.success) {
     const details = parsed.error.issues
       .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
@@ -137,11 +152,12 @@ export function parseGeneratedQuestions(
     );
   }
 
-  if (parsed.data.questions.length < expectedCount) {
+  const deduped = Array.from(new Set(parsed.data.questions));
+  if (deduped.length < expectedCount) {
     throw new AiResponseParseError(
-      `Expected at least ${expectedCount} interview questions, received ${parsed.data.questions.length}.`
+      `Expected at least ${expectedCount} distinct interview questions, received ${deduped.length}.`
     );
   }
 
-  return parsed.data.questions.slice(0, expectedCount);
+  return deduped.slice(0, expectedCount);
 }

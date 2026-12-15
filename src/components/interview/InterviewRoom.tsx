@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock,
   Lightbulb,
-  Loader2,
   Mic,
   MicOff,
   RotateCcw,
@@ -15,6 +14,8 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/Button";
+import { Textarea } from "@/components/ui/Input";
 import { QUESTION_TIMER_SECONDS } from "@/lib/interview/constants";
 import type {
   AnswerFeedback,
@@ -217,7 +218,10 @@ export function InterviewRoom({
       };
 
       recognition.onerror = (event) => {
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        if (
+          event.error === "not-allowed" ||
+          event.error === "service-not-allowed"
+        ) {
           setSpeechError(
             "Microphone access was blocked. Allow mic permissions in your browser or type your answer."
           );
@@ -314,23 +318,23 @@ export function InterviewRoom({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 lg:px-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
-            <span className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-semibold text-[var(--text)]">
+            <span className="rounded-md border border-[var(--badge-border)] bg-[var(--badge-bg)] px-2.5 py-0.5 font-medium text-[var(--badge-text)]">
               {role}
             </span>
-            <span className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5">
+            <span className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5">
               {difficulty}
             </span>
             {wasResumed && currentIndex > 0 && !feedback && (
-              <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[var(--accent)]">
+              <span className="rounded-md bg-[var(--badge-bg)] px-2.5 py-0.5 font-medium text-[var(--badge-text)]">
                 Resumed session
               </span>
             )}
           </div>
-          <h1 className="font-display text-xl font-bold sm:text-2xl">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
             Question {currentPosition} of {totalQuestions}
           </h1>
         </div>
@@ -342,11 +346,11 @@ export function InterviewRoom({
               timerSkipped
                 ? "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)]"
                 : secondsLeft <= 30
-                ? "border-[var(--warning)]/50 bg-[var(--warning-soft)] text-[var(--warning)]"
+                ? "border-[var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger)]"
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
             }`}
           >
-            <Clock className="h-4 w-4" aria-hidden="true" />
+            <Clock className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
             <span>{timerSkipped ? "Untimed" : formatTimer(secondsLeft)}</span>
           </div>
 
@@ -354,7 +358,7 @@ export function InterviewRoom({
             <button
               type="button"
               onClick={() => setTimerSkipped(true)}
-              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--text-muted)] transition hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+              className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition hover:border-[var(--border-hover)] hover:text-[var(--text)]"
             >
               Skip timer
             </button>
@@ -362,26 +366,24 @@ export function InterviewRoom({
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface)]">
-          <div
-            role="progressbar"
-            aria-valuenow={progressPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Interview progress"
-            className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
-            style={{ width: `${Math.max(8, progressPercent)}%` }}
-          />
-        </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface)]">
+        <div
+          role="progressbar"
+          aria-valuenow={progressPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Interview progress"
+          className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+          style={{ width: `${Math.max(8, progressPercent)}%` }}
+        />
       </div>
 
-      <section className="coach-card space-y-4 p-6">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+      <section className="nexora-card space-y-4 p-6">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Interviewer Prompt</span>
         </div>
-        <p className="text-base leading-relaxed font-medium text-[var(--text)] sm:text-lg">
+        <p className="text-base font-medium leading-relaxed text-[var(--text)] sm:text-lg">
           {currentQuestion}
         </p>
       </section>
@@ -389,18 +391,18 @@ export function InterviewRoom({
       {!timerSkipped && secondsLeft === 0 && !feedback && (
         <div
           role="status"
-          className="rounded-xl border border-[var(--warning)]/40 bg-[var(--warning-soft)] px-4 py-3 text-sm text-[var(--text)]"
+          className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-soft)] px-4 py-3 text-sm text-[var(--text)]"
         >
           3-minute target reached. Finish your thought and submit whenever you
           are ready.
         </div>
       )}
 
-      <section className="coach-card space-y-4 p-6">
+      <section className="nexora-card space-y-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label
             htmlFor="interview-answer"
-            className="font-display text-sm font-semibold text-[var(--text)]"
+            className="font-display text-sm font-bold text-[var(--text)]"
           >
             Your Answer
           </label>
@@ -414,7 +416,7 @@ export function InterviewRoom({
               className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                 isListening
                   ? "border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]"
-                  : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] hover:border-[var(--accent)]"
+                  : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] hover:border-[var(--border-hover)]"
               }`}
             >
               {isListening ? (
@@ -424,7 +426,7 @@ export function InterviewRoom({
                 </>
               ) : (
                 <>
-                  <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Mic className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
                   Dictate answer
                 </>
               )}
@@ -433,7 +435,7 @@ export function InterviewRoom({
         </div>
 
         {speechSupported === false && !feedback && (
-          <p className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-muted)]">
+          <p className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-xs text-[var(--text-muted)]">
             Voice dictation is not supported in this browser (such as Firefox).
             Typing your answer below always works.
           </p>
@@ -442,7 +444,7 @@ export function InterviewRoom({
         {speechError && (
           <p
             role="status"
-            className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-soft)] px-3 py-2 text-xs text-[var(--text)]"
+            className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-soft)] px-3.5 py-2.5 text-xs text-[var(--text)]"
           >
             {speechError}
           </p>
@@ -458,14 +460,13 @@ export function InterviewRoom({
           </div>
         )}
 
-        <textarea
+        <Textarea
           id="interview-answer"
           rows={7}
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
           disabled={submitting || feedback !== null}
           placeholder="Structure your answer clearly: cover your approach, key tradeoffs, and real examples..."
-          className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 text-sm leading-relaxed text-[var(--text)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] disabled:opacity-75"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -474,24 +475,23 @@ export function InterviewRoom({
           </span>
 
           {!feedback && (
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="md"
               onClick={submitAnswer}
-              disabled={submitting || answer.trim().length === 0}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+              loading={submitting}
+              disabled={answer.trim().length === 0}
             >
               {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Scoring answer...
-                </>
+                "Scoring answer..."
               ) : (
                 <>
                   <Send className="h-4 w-4" aria-hidden="true" />
                   Submit Answer
                 </>
               )}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -507,15 +507,16 @@ export function InterviewRoom({
               />
               <span>{submitError}</span>
             </div>
-            <button
+            <Button
               type="button"
+              variant="danger"
+              size="sm"
               onClick={submitAnswer}
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--danger)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Try again
-            </button>
+            </Button>
           </div>
         )}
       </section>
@@ -523,26 +524,16 @@ export function InterviewRoom({
       {feedback && (
         <section
           aria-label="AI evaluation feedback"
-          className="coach-card space-y-5 border-[var(--accent)]/40 p-6"
+          className="nexora-card space-y-5 border-[var(--border-strong)] p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
             <div>
-              <h2 className="font-display text-lg font-bold">
-                Coach Feedback
-              </h2>
+              <h2 className="font-display text-lg font-bold">Coach Feedback</h2>
               <p className="text-xs text-[var(--text-muted)]">
                 Question {currentPosition} evaluation
               </p>
             </div>
-            <div
-              className={`rounded-xl px-4 py-2 font-mono text-lg font-bold ${
-                feedback.score >= 8
-                  ? "bg-[var(--success-soft)] text-[var(--success)]"
-                  : feedback.score >= 5
-                  ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                  : "bg-[var(--warning-soft)] text-[var(--warning)]"
-              }`}
-            >
+            <div className="rounded-lg border border-[var(--badge-border)] bg-[var(--badge-bg)] px-3.5 py-1.5 font-mono text-base font-semibold tabular-nums text-[var(--badge-text)]">
               {feedback.score} / 10
             </div>
           </div>
@@ -553,11 +544,11 @@ export function InterviewRoom({
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 Strengths
               </h3>
-              <ul className="space-y-2 text-sm text-[var(--text-muted)]">
+              <ul className="space-y-2 text-sm">
                 {feedback.strengths.map((item, idx) => (
                   <li
                     key={idx}
-                    className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] p-3 text-[var(--text)]"
+                    className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-3 text-[var(--text)]"
                   >
                     {item}
                   </li>
@@ -566,15 +557,15 @@ export function InterviewRoom({
             </div>
 
             <div className="space-y-2">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--warning)]">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
                 <AlertCircle className="h-4 w-4" aria-hidden="true" />
                 Improvements
               </h3>
-              <ul className="space-y-2 text-sm text-[var(--text-muted)]">
+              <ul className="space-y-2 text-sm">
                 {feedback.improvements.map((item, idx) => (
                   <li
                     key={idx}
-                    className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] p-3 text-[var(--text)]"
+                    className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-3 text-[var(--text)]"
                   >
                     {item}
                   </li>
@@ -594,16 +585,17 @@ export function InterviewRoom({
           </div>
 
           <div className="flex justify-end pt-1">
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="md"
               onClick={handleNextQuestion}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)]"
             >
               {sessionCompleted || currentPosition >= totalQuestions
                 ? "View Full Results"
                 : "Next Question"}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         </section>
       )}

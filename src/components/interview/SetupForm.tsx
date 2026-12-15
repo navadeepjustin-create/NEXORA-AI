@@ -1,9 +1,12 @@
 "use client";
 
-import { ArrowRight, Clock, Loader2, PlayCircle, Sparkles } from "lucide-react";
+import { ArrowRight, Clock, PlayCircle, RotateCcw, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { GradientText } from "@/components/ui/GradientText";
+import { useToast } from "@/components/ui/Toast";
 import {
   DIFFICULTY_OPTIONS,
   QUESTION_COUNT_OPTIONS,
@@ -27,14 +30,15 @@ interface SetupFormProps {
 
 export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
   const router = useRouter();
+  const { pushToast } = useToast();
   const [role, setRole] = useState<InterviewRole>("Full-stack");
   const [difficulty, setDifficulty] = useState<InterviewDifficulty>("Medium");
   const [questionCount, setQuestionCount] = useState<QuestionCount>(5);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleStart(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function startInterview() {
+    if (loading) return;
     if (!rateLimit.allowed) {
       setError(rateLimit.message);
       return;
@@ -56,31 +60,43 @@ export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
       } | null;
 
       if (!response.ok || !payload?.sessionId) {
-        setError(
+        const message =
           payload?.error ??
-            "Could not start your interview session. Please try again."
-        );
+          "Could not start your interview session. Please try again.";
+        setError(message);
+        pushToast(message, "error");
         return;
       }
 
+      pushToast("Interview room ready", "success");
       router.push(`/interview/${payload.sessionId}`);
     } catch {
-      setError("Network error while starting session. Please try again.");
+      const message = "Network error while starting session. Please try again.";
+      setError(message);
+      pushToast(message, "error");
     } finally {
       setLoading(false);
     }
   }
 
+  async function handleStart(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await startInterview();
+  }
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">
-            Configure your interview
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
+            Interview Coach
+          </p>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight">
+            Configure your{" "}
+            <GradientText animated={false}>mock round</GradientText>
           </h1>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Choose your target role, difficulty, and session length. Questions
-            appear one at a time.
+          <p className="text-sm text-[var(--text-muted)]">
+            Choose your target engineering role, difficulty, and session length.
           </p>
         </div>
 
@@ -93,13 +109,13 @@ export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
       </div>
 
       {inProgressSessions.length > 0 && (
-        <section className="coach-card space-y-3 border-[var(--accent)]/40 bg-[var(--accent-soft)]/35 p-5">
+        <section className="nexora-card space-y-3 border-[var(--border-strong)] p-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold">
+            <h2 className="font-display text-base font-bold">
               Unfinished interviews
             </h2>
             <span className="text-xs text-[var(--text-muted)]">
-              Pick up where you left off
+              Resume where you left off
             </span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -118,7 +134,7 @@ export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
                 </div>
                 <Link
                   href={`/interview/${session.id}`}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--accent-strong)]"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--btn-primary-bg)] px-3 py-1.5 text-xs font-medium text-[var(--btn-primary-text)] transition hover:bg-[var(--btn-primary-hover)]"
                 >
                   <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   Resume
@@ -141,15 +157,25 @@ export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-4 text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-4 text-sm"
         >
-          {error}
+          <p className="text-[var(--text)]">{error}</p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            loading={loading}
+            onClick={() => void startInterview()}
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            Try again
+          </Button>
         </div>
       )}
 
       <form onSubmit={handleStart} className="space-y-8">
         <fieldset className="space-y-3">
-          <legend className="font-display text-base font-semibold">
+          <legend className="font-display text-base font-bold">
             1. Target role
           </legend>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -161,10 +187,10 @@ export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
                   type="button"
                   onClick={() => setRole(option.value)}
                   aria-pressed={selected}
-                  className={`rounded-xl border p-4 text-left transition ${
+                  className={`rounded-2xl border p-4 text-left transition ${
                     selected
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
-                      : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)]"
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                      : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] hover:bg-[var(--surface-hover)]"
                   }`}
                 >
                   <p className="font-display text-sm font-bold text-[var(--text)]">
@@ -181,7 +207,7 @@ export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
 
         <div className="grid gap-6 md:grid-cols-2">
           <fieldset className="space-y-3">
-            <legend className="font-display text-base font-semibold">
+            <legend className="font-display text-base font-bold">
               2. Difficulty
             </legend>
             <div className="space-y-2.5">
@@ -193,10 +219,10 @@ export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
                     type="button"
                     onClick={() => setDifficulty(option.value)}
                     aria-pressed={selected}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${
+                    className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition ${
                       selected
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
-                        : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)]"
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                        : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] hover:bg-[var(--surface-hover)]"
                     }`}
                   >
                     <div>
@@ -212,7 +238,7 @@ export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
           </fieldset>
 
           <fieldset className="space-y-3">
-            <legend className="font-display text-base font-semibold">
+            <legend className="font-display text-base font-bold">
               3. Question count
             </legend>
             <div className="space-y-2.5">
@@ -224,10 +250,10 @@ export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
                     type="button"
                     onClick={() => setQuestionCount(option.value)}
                     aria-pressed={selected}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${
+                    className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition ${
                       selected
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
-                        : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)]"
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                        : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)] hover:bg-[var(--surface-hover)]"
                     }`}
                   >
                     <span className="text-sm font-semibold">
@@ -247,27 +273,26 @@ export function SetupForm({ rateLimit, inProgressSessions }: SetupFormProps) {
           <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
             <Sparkles className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
             <span>
-              3-minute optional timer per question · Text or voice input
+              3-minute skippable timer per question · Text or voice input
             </span>
           </div>
 
-          <button
+          <Button
             type="submit"
-            disabled={loading || !rateLimit.allowed}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+            variant="primary"
+            size="lg"
+            loading={loading}
+            disabled={!rateLimit.allowed}
           >
             {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Generating questions...
-              </>
+              "Generating questions..."
             ) : (
               <>
                 Start Interview
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </>
             )}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

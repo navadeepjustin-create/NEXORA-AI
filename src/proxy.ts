@@ -20,7 +20,9 @@ function matchesPrefix(pathname: string, prefixes: string[]): boolean {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const isProtected = matchesPrefix(pathname, PROTECTED_PREFIXES);
+  const isProtected =
+    matchesPrefix(pathname, PROTECTED_PREFIXES) ||
+    (pathname.startsWith("/coaches/") && pathname.length > "/coaches/".length);
   const isAuthRoute = matchesPrefix(pathname, AUTH_ROUTES);
 
   const envResult = validateClientEnv();
